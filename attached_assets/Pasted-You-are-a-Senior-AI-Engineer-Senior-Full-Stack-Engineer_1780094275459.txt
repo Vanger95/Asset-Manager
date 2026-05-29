@@ -1,0 +1,145 @@
+You are a Senior AI Engineer, Senior Full Stack Engineer, and SaaS Architect.
+
+Build a production-ready AI Document Assistant that can be sold to businesses.
+
+Goal:
+Users upload documents and chat with them using AI.
+
+Target customers:
+
+* SMEs
+* Universities
+* Recruitment agencies
+* Law firms
+* Accountants
+* Consultants
+
+Tech Stack:
+
+Backend:
+
+* Python 3.12
+* FastAPI
+* LangChain
+* OpenAI
+* ChromaDB
+* PostgreSQL (future-ready)
+* Docker
+
+Frontend:
+
+* React
+* Vite
+* TailwindCSS
+* Axios
+* Lucide React
+
+AI:
+
+* OpenAI GPT-4o-mini
+* OpenAI Embeddings
+* RAG Architecture
+* Source Citations
+* Retrieval Evaluation
+
+Supported Files:
+
+* PDF
+* CSV
+* TXT
+* DOCX
+* XLSX
+
+Core Features:
+
+Document Management
+
+* Upload multiple files
+* Delete files
+* Re-index files
+* File metadata tracking
+
+RAG System
+
+* Chunk documents
+* Generate embeddings
+* Store vectors in ChromaDB
+* Retrieve relevant chunks
+* Answer questions using retrieved context only
+* Show source citations
+
+Chat Experience
+
+* Modern ChatGPT-like interface
+* Chat history
+* Loading states
+* Streaming responses
+* Source cards
+* Confidence score
+
+Admin Features
+
+* Dashboard
+* Number of uploaded files
+* Number of chunks
+* Number of queries
+* Storage usage
+
+Evaluation Features
+
+* Faithfulness score
+* Context precision
+* Context recall
+* Answer relevance
+
+Frontend Design Requirements
+
+Style:
+
+* Premium SaaS look
+* Dark mode
+* Responsive design
+* Modern cards
+* Smooth animations
+* Professional appearance
+
+Pages:
+
+1. Login page
+2. Dashboard
+3. Upload page
+4. Chat page
+5. Analytics page
+6. Settings page
+
+Project Structure
+
+backend/
+frontend/
+data/
+chroma_db/
+
+Requirements
+
+* Clean architecture
+* Production-ready code
+* Type hints
+* Error handling
+* Logging
+* Environment variables
+* Modular structure
+
+Generate the complete architecture first.
+
+Do not write code yet.
+
+Show:
+
+1. Folder structure
+2. Database design
+3. API endpoints
+4. Frontend pages
+5. AI workflow
+6. Deployment architecture
+
+Wait for approval before generating code.
