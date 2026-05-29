@@ -2,8 +2,8 @@ import { Router, type IRouter } from "express";
 import multer from "multer";
 import path from "path";
 import fs from "fs";
-import { eq, sql } from "drizzle-orm";
-import { db, documentsTable, chunksTable, activityTable } from "@workspace/db";
+import { eq, sql, and } from "drizzle-orm";
+import { db, documentsTable, chunksTable, activityTable, auditLogsTable } from "@workspace/db";
 import {
   GetDocumentParams,
   DeleteDocumentParams,
@@ -11,6 +11,10 @@ import {
 } from "@workspace/api-zod";
 import { indexDocument } from "../lib/rag";
 import { parseFile } from "../lib/fileParser";
+import { optionalAuth } from "../middlewares/requireAuth";
+import { enforceDocumentLimit } from "../middlewares/planEnforcement";
+import { encryptFile, encryptionEnabled } from "../lib/encryption";
+import { getLimits } from "../lib/plans";
 
 const router: IRouter = Router();
 
@@ -40,11 +44,22 @@ const upload = multer({
   },
 });
 
-router.get("/documents", async (_req, res): Promise<void> => {
-  const docs = await db
-    .select()
-    .from(documentsTable)
-    .orderBy(documentsTable.createdAt);
+// GET /documents
+router.get("/documents", optionalAuth, async (req, res): Promise<void> => {
+  const userId = req.currentUser?.id;
+
+  const docs = userId
+    ? await db
+        .select()
+        .from(documentsTable)
+        .where(eq(documentsTable.userId, userId))
+        .orderBy(documentsTable.createdAt)
+    : await db
+        .select()
+        .from(documentsTable)
+        .where(sql`${documentsTable.userId} IS NULL`)
+        .orderBy(documentsTable.createdAt);
+
   res.json(
     docs.map((d) => ({
       id: d.id,
@@ -54,39 +69,75 @@ router.get("/documents", async (_req, res): Promise<void> => {
       status: d.status,
       chunkCount: d.chunkCount,
       errorMessage: d.errorMessage ?? null,
+      encrypted: !!d.encryptedIv,
       createdAt: d.createdAt.toISOString(),
       updatedAt: d.updatedAt.toISOString(),
     }))
   );
 });
 
+// POST /documents — upload + index (with plan enforcement if authenticated)
 router.post(
   "/documents",
+  optionalAuth,
   upload.single("file"),
+  enforceDocumentLimit,
   async (req, res): Promise<void> => {
     if (!req.file) {
       res.status(400).json({ error: "No file uploaded" });
       return;
     }
 
+    const userId = req.currentUser?.id ?? null;
+    const userPlan = req.currentUser?.plan ?? "free";
     const ext = path.extname(req.file.originalname).replace(".", "").toLowerCase();
+
+    // Encrypt file if user's plan includes encryption at rest
+    let encryptedIv: string | null = null;
+    const planLimits = getLimits(userPlan);
+    if (planLimits.encryptionAtRest && encryptionEnabled()) {
+      try {
+        encryptedIv = encryptFile(req.file.path);
+      } catch (err) {
+        req.log?.warn({ err }, "File encryption failed — storing unencrypted");
+      }
+    }
+
     const [doc] = await db
       .insert(documentsTable)
       .values({
+        userId,
         name: req.file.originalname,
         fileType: ext,
         fileSize: req.file.size,
         filePath: req.file.path,
         status: "processing",
         chunkCount: 0,
+        encryptedIv,
       })
       .returning();
 
     await db.insert(activityTable).values({
+      userId,
       type: "upload",
       description: `Uploaded "${doc.name}"`,
       documentName: doc.name,
     });
+
+    // Audit log
+    if (userId) {
+      await db.insert(auditLogsTable).values({
+        userId,
+        userEmail: req.currentUser?.email,
+        action: "upload_document",
+        resourceType: "document",
+        resourceId: String(doc.id),
+        resourceName: doc.name,
+        metadata: { fileType: ext, fileSize: req.file.size, encrypted: !!encryptedIv },
+        ipAddress: req.ip,
+        userAgent: req.headers["user-agent"] ?? null,
+      });
+    }
 
     res.status(201).json({
       id: doc.id,
@@ -96,15 +147,33 @@ router.post(
       status: doc.status,
       chunkCount: doc.chunkCount,
       errorMessage: doc.errorMessage ?? null,
+      encrypted: !!doc.encryptedIv,
       createdAt: doc.createdAt.toISOString(),
       updatedAt: doc.updatedAt.toISOString(),
     });
 
-    // Index in background
+    // Index in background (read unencrypted content first if encrypted)
     setImmediate(async () => {
       try {
-        const text = await parseFile(doc.filePath, doc.fileType);
+        let filePath = doc.filePath;
+
+        // If file is encrypted, decrypt to a temp path for parsing
+        if (doc.encryptedIv) {
+          const { decryptFile } = await import("../lib/encryption");
+          const plainBuf = decryptFile(doc.filePath, doc.encryptedIv);
+          const tmpPath = `${doc.filePath}.tmp`;
+          fs.writeFileSync(tmpPath, plainBuf);
+          filePath = tmpPath;
+        }
+
+        const text  = await parseFile(filePath, doc.fileType);
         const count = await indexDocument(doc.id, text);
+
+        // Clean up temp file
+        if (doc.encryptedIv && fs.existsSync(`${doc.filePath}.tmp`)) {
+          fs.unlinkSync(`${doc.filePath}.tmp`);
+        }
+
         await db
           .update(documentsTable)
           .set({ status: "indexed", chunkCount: count })
@@ -119,7 +188,8 @@ router.post(
   }
 );
 
-router.get("/documents/:id", async (req, res): Promise<void> => {
+// GET /documents/:id
+router.get("/documents/:id", optionalAuth, async (req, res): Promise<void> => {
   const params = GetDocumentParams.safeParse(req.params);
   if (!params.success) {
     res.status(400).json({ error: params.error.message });
@@ -129,6 +199,7 @@ router.get("/documents/:id", async (req, res): Promise<void> => {
     .select()
     .from(documentsTable)
     .where(eq(documentsTable.id, params.data.id));
+
   if (!doc) {
     res.status(404).json({ error: "Document not found" });
     return;
@@ -141,12 +212,14 @@ router.get("/documents/:id", async (req, res): Promise<void> => {
     status: doc.status,
     chunkCount: doc.chunkCount,
     errorMessage: doc.errorMessage ?? null,
+    encrypted: !!doc.encryptedIv,
     createdAt: doc.createdAt.toISOString(),
     updatedAt: doc.updatedAt.toISOString(),
   });
 });
 
-router.delete("/documents/:id", async (req, res): Promise<void> => {
+// DELETE /documents/:id
+router.delete("/documents/:id", optionalAuth, async (req, res): Promise<void> => {
   const params = DeleteDocumentParams.safeParse(req.params);
   if (!params.success) {
     res.status(400).json({ error: params.error.message });
@@ -156,6 +229,7 @@ router.delete("/documents/:id", async (req, res): Promise<void> => {
     .select()
     .from(documentsTable)
     .where(eq(documentsTable.id, params.data.id));
+
   if (!doc) {
     res.status(404).json({ error: "Document not found" });
     return;
@@ -169,15 +243,30 @@ router.delete("/documents/:id", async (req, res): Promise<void> => {
   } catch {}
 
   await db.insert(activityTable).values({
+    userId: req.currentUser?.id ?? null,
     type: "delete",
     description: `Deleted "${doc.name}"`,
     documentName: doc.name,
   });
 
+  if (req.currentUser) {
+    await db.insert(auditLogsTable).values({
+      userId: req.currentUser.id,
+      userEmail: req.currentUser.email,
+      action: "delete_document",
+      resourceType: "document",
+      resourceId: String(doc.id),
+      resourceName: doc.name,
+      ipAddress: req.ip,
+      userAgent: req.headers["user-agent"] ?? null,
+    });
+  }
+
   res.sendStatus(204);
 });
 
-router.post("/documents/:id/reindex", async (req, res): Promise<void> => {
+// POST /documents/:id/reindex
+router.post("/documents/:id/reindex", optionalAuth, async (req, res): Promise<void> => {
   const params = ReindexDocumentParams.safeParse(req.params);
   if (!params.success) {
     res.status(400).json({ error: params.error.message });
@@ -187,6 +276,7 @@ router.post("/documents/:id/reindex", async (req, res): Promise<void> => {
     .select()
     .from(documentsTable)
     .where(eq(documentsTable.id, params.data.id));
+
   if (!doc) {
     res.status(404).json({ error: "Document not found" });
     return;
@@ -198,6 +288,7 @@ router.post("/documents/:id/reindex", async (req, res): Promise<void> => {
     .where(eq(documentsTable.id, doc.id));
 
   await db.insert(activityTable).values({
+    userId: req.currentUser?.id ?? null,
     type: "reindex",
     description: `Re-indexed "${doc.name}"`,
     documentName: doc.name,
@@ -211,14 +302,29 @@ router.post("/documents/:id/reindex", async (req, res): Promise<void> => {
     status: "processing",
     chunkCount: 0,
     errorMessage: null,
+    encrypted: !!doc.encryptedIv,
     createdAt: doc.createdAt.toISOString(),
     updatedAt: doc.updatedAt.toISOString(),
   });
 
   setImmediate(async () => {
     try {
-      const text = await parseFile(doc.filePath, doc.fileType);
+      let filePath = doc.filePath;
+      if (doc.encryptedIv) {
+        const { decryptFile } = await import("../lib/encryption");
+        const plainBuf = decryptFile(doc.filePath, doc.encryptedIv);
+        const tmpPath = `${doc.filePath}.tmp`;
+        fs.writeFileSync(tmpPath, plainBuf);
+        filePath = tmpPath;
+      }
+
+      const text  = await parseFile(filePath, doc.fileType);
       const count = await indexDocument(doc.id, text);
+
+      if (doc.encryptedIv && fs.existsSync(`${doc.filePath}.tmp`)) {
+        fs.unlinkSync(`${doc.filePath}.tmp`);
+      }
+
       await db
         .update(documentsTable)
         .set({ status: "indexed", chunkCount: count })

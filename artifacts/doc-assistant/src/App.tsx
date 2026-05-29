@@ -63,7 +63,9 @@ function HomeRedirect() {
       <Show when="signed-out">
         <div className="min-h-screen flex items-center justify-center bg-background text-foreground flex-col">
           <h1 className="text-4xl font-bold text-center mb-6">DocAssist</h1>
-          <p className="text-xl text-muted-foreground text-center mb-8 max-w-md">The precision tool for knowledge workers to query and extract from dense documents.</p>
+          <p className="text-xl text-muted-foreground text-center mb-8 max-w-md">
+            The precision tool for knowledge workers to query and extract from dense documents.
+          </p>
           <div className="flex gap-4">
             <a href={`${basePath}/sign-in`} className="bg-primary text-primary-foreground px-6 py-3 rounded-md font-medium hover:bg-primary/90">Sign In</a>
             <a href={`${basePath}/sign-up`} className="bg-card text-foreground border border-border px-6 py-3 rounded-md font-medium hover:bg-muted">Sign Up</a>
@@ -115,12 +117,15 @@ function ProtectedRoute({ component: Component, ...rest }: any) {
   );
 }
 
-import Dashboard from "./pages/Dashboard";
-import Documents from "./pages/Documents";
-import ChatList from "./pages/Sessions";
-import ChatSession from "./pages/Chat";
-import Analytics from "./pages/Analytics";
-import Settings from "./pages/Settings";
+import Dashboard    from "./pages/Dashboard";
+import Documents    from "./pages/Documents";
+import ChatList     from "./pages/Sessions";
+import ChatSession  from "./pages/Chat";
+import Analytics    from "./pages/Analytics";
+import Settings     from "./pages/Settings";
+import Billing      from "./pages/Billing";
+import Team         from "./pages/Team";
+import AuditLogs    from "./pages/AuditLogs";
 
 function App() {
   return (
@@ -138,13 +143,16 @@ function App() {
             <Route path="/" component={HomeRedirect} />
             <Route path="/sign-in/*?" component={SignInPage} />
             <Route path="/sign-up/*?" component={SignUpPage} />
-            
-            <ProtectedRoute path="/dashboard" component={Dashboard} />
-            <ProtectedRoute path="/documents" component={Documents} />
-            <ProtectedRoute path="/chat" component={ChatList} />
+
+            <ProtectedRoute path="/dashboard"      component={Dashboard}   />
+            <ProtectedRoute path="/documents"      component={Documents}   />
+            <ProtectedRoute path="/chat"           component={ChatList}    />
             <ProtectedRoute path="/chat/:sessionId" component={ChatSession} />
-            <ProtectedRoute path="/analytics" component={Analytics} />
-            <ProtectedRoute path="/settings" component={Settings} />
+            <ProtectedRoute path="/analytics"      component={Analytics}   />
+            <ProtectedRoute path="/billing"        component={Billing}     />
+            <ProtectedRoute path="/team"           component={Team}        />
+            <ProtectedRoute path="/audit-logs"     component={AuditLogs}   />
+            <ProtectedRoute path="/settings"       component={Settings}    />
           </Switch>
           <Toaster />
         </QueryClientProvider>

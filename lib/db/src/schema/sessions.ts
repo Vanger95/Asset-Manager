@@ -4,6 +4,8 @@ import { z } from "zod/v4";
 
 export const sessionsTable = pgTable("sessions", {
   id: serial("id").primaryKey(),
+  userId: integer("user_id"),   // FK → users.id (null = legacy)
+  teamId: integer("team_id"),   // FK → teams.id (null = personal)
   title: text("title").notNull(),
   documentIds: integer("document_ids").array().notNull().default([]),
   messageCount: integer("message_count").notNull().default(0),
