@@ -1,0 +1,2 @@
+- [RecruitRank hook arg order](recruitrank-hook-args.md) — Orval hooks without path params take (options?) only; hooks WITH path/query params take (params?, options?) — do not confuse the two.
+- [Clerk SPA routing](clerk-spa-routing.md) — For wouter SPAs, SignIn/SignUp need path=`${basePath}/sign-in`, routing="path", and route wildcards `/sign-in/*?`. ProtectedRoute must use useEffect for redirect, not inline setLocation.

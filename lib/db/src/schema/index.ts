@@ -7,3 +7,4 @@ export * from "./users";
 export * from "./teams";
 export * from "./subscriptions";
 export * from "./auditLogs";
+export * from "./recruitRank";

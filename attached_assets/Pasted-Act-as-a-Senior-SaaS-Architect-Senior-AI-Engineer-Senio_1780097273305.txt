@@ -1,0 +1,323 @@
+Act as a Senior SaaS Architect, Senior AI Engineer, Senior Product Manager, and Startup CTO.
+
+Build a COMPLETE production-ready SaaS called:
+
+RecruitRank AI
+
+Tagline:
+"Upload CVs. Rank candidates instantly."
+
+Goal:
+A subscription-based AI recruitment platform that helps recruitment agencies and HR teams screen, rank, and evaluate candidates automatically.
+
+This product must be ready to sell to real customers.
+
+Target Customers:
+
+* Recruitment agencies
+* HR teams
+* Startup founders
+* SMEs
+* Talent acquisition teams
+
+Business Goal:
+Generate recurring monthly subscriptions.
+
+Core Value:
+Reduce candidate screening time by 80%.
+
+====================================================
+
+TECH STACK
+
+Frontend:
+
+* React
+* Vite
+* TailwindCSS
+* Shadcn UI
+* Framer Motion
+* React Router
+* Axios
+
+Backend:
+
+* FastAPI
+* Python 3.12
+
+Database:
+
+* PostgreSQL
+
+Vector Database:
+
+* pgvector
+
+Authentication:
+
+* Clerk or Supabase Auth
+
+Payments:
+
+* Stripe
+
+AI:
+
+* OpenAI GPT-4o-mini
+* OpenAI Embeddings
+
+Deployment:
+
+* Docker
+* Replit
+* Local Development Compatible
+
+====================================================
+
+FEATURES
+
+Authentication
+
+* Sign Up
+* Login
+* Forgot Password
+* Email Verification
+* Profile Management
+
+Subscription System
+
+Free Plan
+
+* 20 CV analyses per month
+
+Professional Plan
+
+* £79/month
+* 500 CV analyses
+
+Agency Plan
+
+* £199/month
+* Unlimited analyses
+
+Stripe Integration
+
+* Checkout
+* Billing Portal
+* Subscription Management
+* Webhooks
+* Plan Upgrades
+* Plan Downgrades
+
+====================================================
+
+AI FEATURES
+
+CV Upload
+
+Supported:
+
+* PDF
+* DOCX
+
+Job Description Upload
+
+Supported:
+
+* PDF
+* DOCX
+* TXT
+
+Candidate Matching
+
+Generate:
+
+* Match Score (0-100)
+* Skills Match
+* Missing Skills
+* Candidate Summary
+* Strengths
+* Weaknesses
+* Interview Questions
+* Hiring Recommendation
+
+====================================================
+
+DASHBOARD
+
+Admin Dashboard
+
+Show:
+
+* Total CVs
+* Total Jobs
+* Total Analyses
+* Subscription Status
+* Usage Statistics
+
+Analytics
+
+Charts:
+
+* Candidate Scores
+* Hiring Trends
+* Skill Distribution
+* Usage Over Time
+
+====================================================
+
+MULTI-TENANT SYSTEM
+
+Each company has:
+
+* Workspace
+* Team Members
+* Candidates
+* Jobs
+
+Data must be isolated per company.
+
+====================================================
+
+DATABASE DESIGN
+
+Create complete PostgreSQL schema.
+
+Tables:
+
+users
+organizations
+subscriptions
+jobs
+candidates
+candidate_scores
+analyses
+usage_logs
+payments
+
+====================================================
+
+SECURITY
+
+Implement:
+
+* JWT
+* Rate Limiting
+* File Validation
+* Secure Uploads
+* SQL Injection Protection
+* GDPR Compliance
+* Data Encryption
+
+====================================================
+
+SELLABLE DESIGN
+
+Design should look similar to:
+
+* Stripe
+* Linear
+* Notion
+* ChatGPT
+
+Requirements:
+
+* Premium SaaS design
+* Dark mode
+* Mobile responsive
+* Fast loading
+* Professional UI
+
+====================================================
+
+PAGES
+
+Landing Page
+Pricing Page
+Login Page
+Register Page
+Dashboard
+Candidates
+Jobs
+Analytics
+Billing
+Settings
+
+====================================================
+
+LANDING PAGE
+
+Must include:
+
+Hero Section
+
+Headline:
+"Screen Hundreds of CVs in Minutes"
+
+Subheadline:
+"AI-powered candidate ranking and job matching."
+
+Call To Action:
+"Start Free Trial"
+
+Sections:
+
+* Features
+* Testimonials
+* Pricing
+* FAQ
+* Footer
+
+====================================================
+
+PRICING
+
+Free
+£0
+
+Professional
+£79/month
+
+Agency
+£199/month
+
+Generate professional pricing page.
+
+====================================================
+
+API
+
+Create complete REST API.
+
+Endpoints:
+
+Authentication
+Billing
+Candidate Upload
+Job Upload
+Candidate Analysis
+Analytics
+Admin
+
+====================================================
+
+OUTPUT FORMAT
+
+First generate:
+
+1. Complete folder structure
+2. Database schema
+3. System architecture
+4. API design
+5. Frontend page architecture
+6. Deployment architecture
+
+After approval:
+
+Generate code file by file.
+
+Never generate pseudocode.
+
+Generate production-ready code only.
+
+Assume this product will have paying customers immediately.

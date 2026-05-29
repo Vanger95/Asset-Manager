@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/recruit-rank/"
+title = "RecruitRank AI"
+version = "1.0.0"
+id = "artifacts/recruit-rank"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/recruit-rank/" ]
+localPort = 26181
+
+[services.development]
+run = "pnpm --filter @workspace/recruit-rank run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/recruit-rank", "run", "build" ]
+publicDir = "artifacts/recruit-rank/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "26181"
+BASE_PATH = "/recruit-rank/"
