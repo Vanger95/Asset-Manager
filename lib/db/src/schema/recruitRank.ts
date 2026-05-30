@@ -43,3 +43,20 @@ export type RrJob = typeof rrJobsTable.$inferSelect;
 export const insertRrCandidateSchema = createInsertSchema(rrCandidatesTable).omit({ id: true, createdAt: true, updatedAt: true });
 export type InsertRrCandidate = z.infer<typeof insertRrCandidateSchema>;
 export type RrCandidate = typeof rrCandidatesTable.$inferSelect;
+
+export const rrUsersTable = pgTable("rr_users", {
+  id: serial("id").primaryKey(),
+  clerkUserId: text("clerk_user_id").notNull().unique(),
+  email: text("email").notNull().default(""),
+  stripeCustomerId: text("stripe_customer_id"),
+  stripeSubscriptionId: text("stripe_subscription_id"),
+  plan: text("plan").notNull().default("free"),
+  planStatus: text("plan_status").notNull().default("active"),
+  planExpiresAt: timestamp("plan_expires_at", { withTimezone: true }),
+  analysesThisMonth: integer("analyses_this_month").notNull().default(0),
+  analysesResetAt: timestamp("analyses_reset_at", { withTimezone: true }).notNull().defaultNow(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),
+});
+
+export type RrUser = typeof rrUsersTable.$inferSelect;

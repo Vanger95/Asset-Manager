@@ -8,6 +8,7 @@ import { eq, and, gte, desc, isNotNull } from "drizzle-orm";
 import { parseFile } from "../lib/fileParser";
 import { analyzeCv } from "../lib/rrAnalysis";
 import { logger } from "../lib/logger";
+import { checkRrAnalysisLimit, incrementRrAnalysisCount } from "../middlewares/rrUsageLimit";
 
 const router = Router();
 
@@ -130,7 +131,7 @@ router.get("/rr/candidates", requireClerkAuth, async (req: any, res: any) => {
 });
 
 // POST /rr/candidates (multipart/form-data with CV file)
-router.post("/rr/candidates", requireClerkAuth, upload.single("file"), async (req: any, res: any) => {
+router.post("/rr/candidates", requireClerkAuth, checkRrAnalysisLimit, upload.single("file"), async (req: any, res: any) => {
   try {
     const auth = getAuth(req);
     const userId = auth.userId!;
@@ -180,8 +181,11 @@ router.post("/rr/candidates", requireClerkAuth, upload.single("file"), async (re
       })
       .returning();
 
-    // Trigger analysis in background
+    // Track usage and trigger analysis in background
     setImmediate(() => {
+      incrementRrAnalysisCount(userId).catch((err) =>
+        logger.error({ err }, "incrementRrAnalysisCount failed")
+      );
       runAnalysis(candidate.id).catch((err) =>
         logger.error({ err, candidateId: candidate.id }, "background analysis error")
       );

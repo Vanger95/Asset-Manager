@@ -9,6 +9,7 @@ import {
   getClerkProxyHost,
 } from "./middlewares/clerkProxyMiddleware";
 import router from "./routes";
+import { rrBillingWebhookRoute } from "./routes/rrBilling";
 import { logger } from "./lib/logger";
 
 const app: Express = express();
@@ -34,6 +35,13 @@ app.use(
 );
 
 app.use(CLERK_PROXY_PATH, clerkProxyMiddleware());
+
+// Stripe webhook — must be registered BEFORE express.json() (needs raw Buffer body)
+app.post(
+  "/api/rr/billing/webhook",
+  express.raw({ type: "application/json" }),
+  rrBillingWebhookRoute
+);
 
 app.use(cors({ credentials: true, origin: true }));
 app.use(express.json({ limit: "50mb" }));
