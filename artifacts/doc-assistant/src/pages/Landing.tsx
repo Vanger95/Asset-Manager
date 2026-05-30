@@ -1,6 +1,6 @@
 import React, { useState } from "react";
-import { Link } from "wouter";
-import { Show } from "@clerk/react";
+import { Link, Redirect } from "wouter";
+import { useAuth } from "../lib/use-auth";
 import { motion } from "framer-motion";
 import {
   FileText, MessageSquare, Zap, Shield, BarChart2, Quote,
@@ -167,12 +167,14 @@ function FAQItem({ q, a }: { q: string; a: string }) {
 }
 
 export default function Landing() {
+  const { user } = useAuth();
+  if (user) return <Redirect to="/dashboard" />;
+  return <LandingInner />;
+}
+
+function LandingInner() {
   return (
     <div className="min-h-screen bg-background text-foreground">
-      {/* Redirect signed-in users */}
-      <Show when="signed-in">
-        <meta httpEquiv="refresh" content={`0;url=${basePath}/dashboard`} />
-      </Show>
 
       {/* Header */}
       <header className="sticky top-0 z-50 border-b border-border/60 bg-background/80 backdrop-blur-sm">

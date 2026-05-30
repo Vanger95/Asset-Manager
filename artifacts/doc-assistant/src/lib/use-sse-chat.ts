@@ -1,4 +1,5 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
+import { authFetch } from "./use-auth";
 
 export function useSSEChat(sessionId: number) {
   const [messages, setMessages] = useState<any[]>([]);
@@ -11,7 +12,7 @@ export function useSSEChat(sessionId: number) {
     setMessages((prev) => [...prev, { role: "user", content: question }]);
 
     try {
-      const response = await fetch(`/api/chat/sessions/${sessionId}/ask`, {
+      const response = await authFetch(`/api/chat/sessions/${sessionId}/ask`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ question }),
@@ -42,7 +43,15 @@ export function useSSEChat(sessionId: number) {
 
             try {
               const data = JSON.parse(dataStr);
-              if (data.done) {
+              if (data.error) {
+                setError(data.error);
+                setMessages((prev) => {
+                  const newMsgs = [...prev];
+                  const lastMsg = newMsgs[newMsgs.length - 1];
+                  if (lastMsg.isStreaming) newMsgs.pop();
+                  return newMsgs;
+                });
+              } else if (data.done) {
                 setMessages((prev) => {
                   const newMsgs = [...prev];
                   const lastMsg = newMsgs[newMsgs.length - 1];

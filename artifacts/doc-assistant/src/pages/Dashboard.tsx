@@ -1,7 +1,8 @@
 import React from "react";
 import { Link } from "wouter";
 import { motion } from "framer-motion";
-import { useGetStats, useGetRecentActivity } from "@workspace/api-client-react";
+import { useQuery } from "@tanstack/react-query";
+import { authFetch } from "@/lib/use-auth";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
@@ -40,8 +41,14 @@ const ACTIVITY_ICONS: Record<string, React.ReactNode> = {
 };
 
 export default function Dashboard() {
-  const { data: stats, isLoading: statsLoading } = useGetStats();
-  const { data: activities, isLoading: activitiesLoading } = useGetRecentActivity();
+  const { data: stats, isLoading: statsLoading } = useQuery({
+    queryKey: ["stats"],
+    queryFn: () => authFetch("/api/analytics/stats").then((r) => r.json()),
+  });
+  const { data: activities, isLoading: activitiesLoading } = useQuery({
+    queryKey: ["recent-activity"],
+    queryFn: () => authFetch("/api/analytics/recent-activity").then((r) => r.json()),
+  });
   const { data: me } = useCurrentUser();
 
   const plan = me?.plan ?? "free";
@@ -74,10 +81,10 @@ export default function Dashboard() {
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {[
-          { label: "Total Files",     icon: FileText,     value: statsLoading ? null : (stats?.totalDocuments ?? 0),           sub: `${stats?.indexedDocuments ?? 0} indexed · ${stats?.processingDocuments ?? 0} processing`, color: "text-blue-400",   bg: "bg-blue-500/10" },
-          { label: "Indexed Chunks",  icon: Database,     value: statsLoading ? null : (stats?.totalChunks ?? 0),              sub: "Vectors across all documents",   color: "text-violet-400", bg: "bg-violet-500/10" },
-          { label: "Total Queries",   icon: MessagesSquare, value: statsLoading ? null : (stats?.totalQueries ?? 0),           sub: "AI questions answered",          color: "text-emerald-400",bg: "bg-emerald-500/10" },
-          { label: "Storage Used",    icon: HardDrive,    value: statsLoading ? null : formatBytes(stats?.storageUsedBytes ?? 0), sub: "Physical file storage",        color: "text-amber-400",  bg: "bg-amber-500/10" },
+          { label: "Total Files",    icon: FileText,       value: statsLoading ? null : (stats?.totalDocuments ?? 0),              sub: `${stats?.indexedDocuments ?? 0} indexed · ${stats?.processingDocuments ?? 0} processing`, color: "text-blue-400",    bg: "bg-blue-500/10" },
+          { label: "Indexed Chunks", icon: Database,       value: statsLoading ? null : (stats?.totalChunks ?? 0),                 sub: "Vectors across all documents",   color: "text-violet-400", bg: "bg-violet-500/10" },
+          { label: "Total Queries",  icon: MessagesSquare, value: statsLoading ? null : (stats?.totalQueries ?? 0),                sub: "AI questions answered",           color: "text-emerald-400", bg: "bg-emerald-500/10" },
+          { label: "Storage Used",   icon: HardDrive,      value: statsLoading ? null : formatBytes(stats?.storageUsedBytes ?? 0), sub: "Physical file storage",           color: "text-amber-400",  bg: "bg-amber-500/10" },
         ].map((s, i) => (
           <motion.div key={i} variants={fadeUp} initial="hidden" animate="visible" custom={i + 1}>
             <Card className="bg-card border-border/60">
@@ -107,14 +114,14 @@ export default function Dashboard() {
             <CardContent>
               {activitiesLoading ? (
                 <div className="space-y-3">{[...Array(4)].map((_, i) => <Skeleton key={i} className="h-10 w-full" />)}</div>
-              ) : activities?.length === 0 ? (
+              ) : !activities || activities.length === 0 ? (
                 <div className="flex flex-col items-center justify-center py-10 text-center">
                   <FileText className="w-8 h-8 text-muted-foreground/30 mb-3" />
                   <p className="text-sm text-muted-foreground">No activity yet. Upload your first file to get started.</p>
                 </div>
               ) : (
                 <div className="space-y-3">
-                  {activities?.slice(0, 8).map((item) => (
+                  {activities.slice(0, 8).map((item: any) => (
                     <div key={item.id} className="flex items-center gap-3">
                       {ACTIVITY_ICONS[item.type] ?? ACTIVITY_ICONS.upload}
                       <div className="flex-1 min-w-0">
@@ -168,9 +175,9 @@ export default function Dashboard() {
               <CardHeader className="pb-3"><CardTitle className="text-base">Quick Actions</CardTitle></CardHeader>
               <CardContent className="space-y-2">
                 {[
-                  { href: "/documents", icon: Upload,        label: "Upload Files",      sub: "Add new files to your library",    color: "text-blue-400",   bg: "bg-blue-500/10" },
-                  { href: "/chat",      icon: MessagesSquare, label: "New Chat Session",  sub: "Ask questions across your docs",   color: "text-emerald-400",bg: "bg-emerald-500/10" },
-                  { href: "/ai-tools",  icon: Sparkles,      label: "Run AI Tools",      sub: "Summarise, compare, analyse",      color: "text-violet-400", bg: "bg-violet-500/10" },
+                  { href: "/documents", icon: Upload,         label: "Upload Files",     sub: "Add new files to your library",  color: "text-blue-400",    bg: "bg-blue-500/10" },
+                  { href: "/chat",      icon: MessagesSquare, label: "New Chat Session", sub: "Ask questions across your docs", color: "text-emerald-400", bg: "bg-emerald-500/10" },
+                  { href: "/ai-tools",  icon: Sparkles,       label: "Run AI Tools",     sub: "Summarise, compare, analyse",    color: "text-violet-400",  bg: "bg-violet-500/10" },
                 ].map((a) => (
                   <Link key={a.href} href={a.href}>
                     <div className="flex items-center gap-3 p-2.5 rounded-lg border border-border/40 hover:bg-muted transition-colors cursor-pointer">

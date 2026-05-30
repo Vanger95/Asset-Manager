@@ -1,102 +1,49 @@
 import React, { useEffect, useState, useCallback } from "react";
-import {
-  Shield,
-  Search,
-  Filter,
-  Download,
-  Loader2,
-  ChevronLeft,
-  ChevronRight,
-  UploadCloud,
-  Trash2,
-  MessageSquare,
-  LogIn,
-  UserPlus,
-  CreditCard,
-  FileDown,
-  AlertTriangle,
-} from "lucide-react";
+import { Shield, Download, Loader2, ChevronLeft, ChevronRight, UploadCloud, Trash2, MessageSquare, LogIn, UserPlus, CreditCard, FileDown, AlertTriangle, Filter } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { authFetch } from "@/lib/use-auth";
 import { useCurrentUser } from "../hooks/useCurrentUser";
 
-interface AuditLog {
-  id: number;
-  action: string;
-  resourceType: string | null;
-  resourceId: string | null;
-  resourceName: string | null;
-  metadata: Record<string, unknown> | null;
-  ipAddress: string | null;
-  createdAt: string;
-}
-
-interface Pagination {
-  page: number;
-  pageSize: number;
-  total: number;
-  totalPages: number;
-}
+interface AuditLog { id: number; action: string; resourceType: string | null; resourceName: string | null; ipAddress: string | null; createdAt: string; }
+interface Pagination { page: number; pageSize: number; total: number; totalPages: number; }
 
 const ACTION_ICON: Record<string, React.ReactNode> = {
-  upload_document:          <UploadCloud className="w-3.5 h-3.5 text-blue-400" />,
-  delete_document:          <Trash2 className="w-3.5 h-3.5 text-red-400" />,
-  ask_question:             <MessageSquare className="w-3.5 h-3.5 text-violet-400" />,
-  login:                    <LogIn className="w-3.5 h-3.5 text-emerald-400" />,
-  team_member_invited:      <UserPlus className="w-3.5 h-3.5 text-amber-400" />,
-  team_created:             <UserPlus className="w-3.5 h-3.5 text-amber-400" />,
+  upload_document: <UploadCloud className="w-3.5 h-3.5 text-blue-400" />,
+  delete_document: <Trash2 className="w-3.5 h-3.5 text-red-400" />,
+  ask_question: <MessageSquare className="w-3.5 h-3.5 text-violet-400" />,
+  login: <LogIn className="w-3.5 h-3.5 text-emerald-400" />,
+  team_member_invited: <UserPlus className="w-3.5 h-3.5 text-amber-400" />,
   billing_checkout_started: <CreditCard className="w-3.5 h-3.5 text-primary" />,
-  plan_upgrade:             <CreditCard className="w-3.5 h-3.5 text-emerald-400" />,
-  gdpr_export:              <FileDown className="w-3.5 h-3.5 text-gray-400" />,
-  gdpr_delete_request:      <AlertTriangle className="w-3.5 h-3.5 text-red-400" />,
-  update_profile:           <Shield className="w-3.5 h-3.5 text-muted-foreground" />,
-};
-
-const ACTION_LABEL: Record<string, string> = {
-  upload_document:          "Uploaded document",
-  delete_document:          "Deleted document",
-  ask_question:             "Asked question",
-  login:                    "Signed in",
-  team_member_invited:      "Invited member",
-  team_created:             "Created team",
-  billing_checkout_started: "Started checkout",
-  plan_upgrade:             "Upgraded plan",
-  gdpr_export:              "Exported data",
-  gdpr_delete_request:      "Requested account deletion",
-  update_profile:           "Updated profile",
+  plan_upgrade: <CreditCard className="w-3.5 h-3.5 text-emerald-400" />,
+  gdpr_export: <FileDown className="w-3.5 h-3.5 text-gray-400" />,
+  gdpr_delete_request: <AlertTriangle className="w-3.5 h-3.5 text-red-400" />,
 };
 
 function formatAction(action: string): string {
-  return ACTION_LABEL[action] ?? action.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+  const labels: Record<string, string> = {
+    upload_document: "Uploaded document", delete_document: "Deleted document", ask_question: "Asked question",
+    login: "Signed in", team_member_invited: "Invited member", billing_checkout_started: "Started checkout",
+    plan_upgrade: "Upgraded plan", gdpr_export: "Exported data", gdpr_delete_request: "Requested account deletion",
+  };
+  return labels[action] ?? action.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
 function formatTs(iso: string): string {
-  const d = new Date(iso);
-  return d.toLocaleString("en-US", {
-    month: "short", day: "numeric", year: "numeric",
-    hour: "2-digit", minute: "2-digit",
-  });
+  return new Date(iso).toLocaleString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "2-digit", minute: "2-digit" });
 }
 
 export default function AuditLogs() {
   const { data: me } = useCurrentUser();
   const canView = me?.limits?.auditLogs ?? false;
 
-  const [logs, setLogs]           = useState<AuditLog[]>([]);
+  const [logs, setLogs] = useState<AuditLog[]>([]);
   const [pagination, setPagination] = useState<Pagination | null>(null);
-  const [page, setPage]           = useState(1);
-  const [action, setAction]       = useState<string>("all");
-  const [actions, setActions]     = useState<string[]>([]);
-  const [loading, setLoading]     = useState(true);
+  const [page, setPage] = useState(1);
+  const [action, setAction] = useState<string>("all");
+  const [loading, setLoading] = useState(true);
 
   const fetchLogs = useCallback(async () => {
     if (!canView) return;
@@ -104,39 +51,19 @@ export default function AuditLogs() {
     try {
       const params = new URLSearchParams({ page: String(page), pageSize: "25" });
       if (action !== "all") params.set("action", action);
-
-      const r = await fetch(`/api/audit-logs?${params}`);
+      const r = await authFetch(`/api/audit-logs?${params}`);
       if (!r.ok) throw new Error();
       const data = await r.json();
-      setLogs(data.data);
-      setPagination(data.pagination);
-    } catch {
-      /* ignore */
-    } finally {
-      setLoading(false);
-    }
+      setLogs(data.data || []);
+      setPagination(data.pagination || null);
+    } catch { } finally { setLoading(false); }
   }, [canView, page, action]);
-
-  useEffect(() => {
-    if (!canView) return;
-    fetch("/api/audit-logs/actions")
-      .then((r) => r.json())
-      .then(setActions)
-      .catch(() => {});
-  }, [canView]);
 
   useEffect(() => { fetchLogs(); }, [fetchLogs]);
 
   function downloadCSV() {
     const header = ["ID", "Action", "Resource Type", "Resource Name", "IP Address", "Timestamp"];
-    const rows = logs.map((l) => [
-      l.id,
-      l.action,
-      l.resourceType ?? "",
-      l.resourceName ?? "",
-      l.ipAddress ?? "",
-      l.createdAt,
-    ]);
+    const rows = logs.map((l) => [l.id, l.action, l.resourceType ?? "", l.resourceName ?? "", l.ipAddress ?? "", l.createdAt]);
     const csv = [header, ...rows].map((r) => r.map(String).map((v) => `"${v}"`).join(",")).join("\n");
     const blob = new Blob([csv], { type: "text/csv" });
     const url = URL.createObjectURL(blob);
@@ -159,13 +86,9 @@ export default function AuditLogs() {
             </div>
             <div>
               <p className="font-semibold text-foreground">Audit logs require the Pro or Team plan</p>
-              <p className="text-sm text-muted-foreground mt-1">
-                Get full visibility into every action taken across your account.
-              </p>
+              <p className="text-sm text-muted-foreground mt-1">Get full visibility into every action taken across your account.</p>
             </div>
-            <a href="/billing">
-              <Button variant="default">Upgrade Plan</Button>
-            </a>
+            <a href="/billing"><Button variant="default">Upgrade Plan</Button></a>
           </CardContent>
         </Card>
       </div>
@@ -177,33 +100,13 @@ export default function AuditLogs() {
       <div className="flex items-start justify-between flex-wrap gap-4">
         <div>
           <h1 className="text-3xl font-bold tracking-tight">Audit Logs</h1>
-          <p className="text-muted-foreground mt-2">
-            Complete activity trail for your account.
-            {pagination && <span className="ml-2 text-xs">{pagination.total.toLocaleString()} total records</span>}
-          </p>
+          <p className="text-muted-foreground mt-2">Complete activity trail for your account.{pagination && <span className="ml-2 text-xs">{pagination.total.toLocaleString()} total records</span>}</p>
         </div>
         <Button variant="outline" size="sm" onClick={downloadCSV} disabled={logs.length === 0}>
           <Download className="w-3.5 h-3.5 mr-2" /> Export CSV
         </Button>
       </div>
 
-      {/* Filters */}
-      <div className="flex items-center gap-3 flex-wrap">
-        <Select value={action} onValueChange={(v) => { setAction(v); setPage(1); }}>
-          <SelectTrigger className="w-52">
-            <Filter className="w-3.5 h-3.5 mr-2 text-muted-foreground" />
-            <SelectValue placeholder="Filter by action" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All actions</SelectItem>
-            {actions.map((a) => (
-              <SelectItem key={a} value={a}>{formatAction(a)}</SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
-
-      {/* Log table */}
       <Card>
         <CardContent className="p-0">
           {loading ? (
@@ -217,14 +120,12 @@ export default function AuditLogs() {
             </div>
           ) : (
             <div className="divide-y divide-border">
-              {/* Header */}
               <div className="grid grid-cols-12 gap-4 px-5 py-3 text-xs font-medium text-muted-foreground bg-muted/30">
                 <div className="col-span-4">Action</div>
                 <div className="col-span-3">Resource</div>
                 <div className="col-span-2 hidden sm:block">IP Address</div>
                 <div className="col-span-3 text-right">Timestamp</div>
               </div>
-
               {logs.map((log) => (
                 <div key={log.id} className="grid grid-cols-12 gap-4 px-5 py-3.5 hover:bg-muted/20 transition-colors items-center">
                   <div className="col-span-4 flex items-center gap-2.5">
@@ -234,21 +135,10 @@ export default function AuditLogs() {
                     <span className="text-sm text-foreground truncate">{formatAction(log.action)}</span>
                   </div>
                   <div className="col-span-3 min-w-0">
-                    {log.resourceName ? (
-                      <div>
-                        <p className="text-sm text-foreground truncate">{log.resourceName}</p>
-                        {log.resourceType && (
-                          <p className="text-xs text-muted-foreground capitalize">{log.resourceType}</p>
-                        )}
-                      </div>
-                    ) : (
-                      <span className="text-xs text-muted-foreground">—</span>
-                    )}
+                    {log.resourceName ? <p className="text-sm text-foreground truncate">{log.resourceName}</p> : <span className="text-xs text-muted-foreground">—</span>}
                   </div>
                   <div className="col-span-2 hidden sm:block">
-                    <span className="text-xs text-muted-foreground font-mono">
-                      {log.ipAddress ?? "—"}
-                    </span>
+                    <span className="text-xs text-muted-foreground font-mono">{log.ipAddress ?? "—"}</span>
                   </div>
                   <div className="col-span-3 text-right">
                     <span className="text-xs text-muted-foreground">{formatTs(log.createdAt)}</span>
@@ -260,29 +150,12 @@ export default function AuditLogs() {
         </CardContent>
       </Card>
 
-      {/* Pagination */}
       {pagination && pagination.totalPages > 1 && (
         <div className="flex items-center justify-between">
-          <p className="text-sm text-muted-foreground">
-            Page {pagination.page} of {pagination.totalPages}
-          </p>
+          <p className="text-sm text-muted-foreground">Page {pagination.page} of {pagination.totalPages}</p>
           <div className="flex items-center gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setPage((p) => p - 1)}
-              disabled={page <= 1}
-            >
-              <ChevronLeft className="w-4 h-4" />
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setPage((p) => p + 1)}
-              disabled={page >= pagination.totalPages}
-            >
-              <ChevronRight className="w-4 h-4" />
-            </Button>
+            <Button variant="outline" size="sm" onClick={() => setPage((p) => p - 1)} disabled={page <= 1}><ChevronLeft className="w-4 h-4" /></Button>
+            <Button variant="outline" size="sm" onClick={() => setPage((p) => p + 1)} disabled={page >= pagination.totalPages}><ChevronRight className="w-4 h-4" /></Button>
           </div>
         </div>
       )}

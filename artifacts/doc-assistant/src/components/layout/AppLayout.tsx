@@ -1,6 +1,6 @@
 import React from "react";
 import { Link, useLocation } from "wouter";
-import { useClerk } from "@clerk/react";
+import { useAuth } from "../../lib/use-auth";
 import {
   LayoutDashboard,
   Files,
@@ -53,7 +53,7 @@ function formatBytes(bytes: number): string {
 
 export function AppLayout({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
-  const { signOut } = useClerk();
+  const { signOut } = useAuth();
   const { data: me } = useCurrentUser();
 
   const plan = me?.plan ?? "free";
@@ -88,7 +88,6 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
           </Link>
         ))}
 
-        {/* Advanced nav — show if plan unlocks it, grayed out otherwise */}
         {ADVANCED_NAV.map((item) => {
           const unlocked = item.plans.includes(plan);
           return (
@@ -126,7 +125,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
         ))}
       </nav>
 
-      {/* Usage bar (shown on free plan) */}
+      {/* Usage bar (free plan) */}
       {me && plan === "free" && (
         <div className="px-4 pb-3 pt-2 border-t border-border/60">
           <div className="bg-muted/40 rounded-lg p-3 space-y-2">

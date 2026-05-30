@@ -1,70 +1,17 @@
 import React, { useEffect, useState } from "react";
-import { useLocation } from "wouter";
-import {
-  Check,
-  Zap,
-  Users,
-  Shield,
-  Lock,
-  BarChart2,
-  Loader2,
-  ExternalLink,
-  AlertCircle,
-  CheckCircle2,
-  Crown,
-} from "lucide-react";
+import { Check, Zap, Users, Shield, Lock, BarChart2, Loader2, ExternalLink, AlertCircle, CheckCircle2, Crown } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { useToast } from "@/hooks/use-toast";
+import { authFetch } from "@/lib/use-auth";
 import { useCurrentUser, useBillingStatus } from "../hooks/useCurrentUser";
 
-interface Plan {
-  id: string;
-  name: string;
-  priceMonthly: number;
-  limits: {
-    maxDocuments: number;
-    maxStorageBytes: number;
-    maxQueriesPerMonth: number;
-    maxTeamMembers: number;
-    encryptionAtRest: boolean;
-    auditLogs: boolean;
-    prioritySupport: boolean;
-    teamWorkspaces: boolean;
-  };
-}
-
 const PLAN_FEATURES: Record<string, string[]> = {
-  free: [
-    "5 documents",
-    "100 queries / month",
-    "50 MB storage",
-    "GPT-4o-mini chat",
-    "PDF, DOCX, CSV, XLSX, TXT",
-  ],
-  pro: [
-    "100 documents",
-    "2,000 queries / month",
-    "2 GB storage",
-    "GPT-4o-mini chat",
-    "AES-256 file encryption",
-    "Audit logs",
-    "Priority support",
-  ],
-  team: [
-    "500 documents",
-    "10,000 queries / month",
-    "20 GB storage",
-    "GPT-4o-mini chat",
-    "AES-256 file encryption",
-    "Audit logs",
-    "Team workspaces",
-    "Up to 20 members",
-    "Priority support",
-    "SSO ready",
-  ],
+  free: ["10 documents", "50 queries / month", "50 MB storage", "GPT-4o-mini chat", "PDF, DOCX, CSV, XLSX, TXT"],
+  pro:  ["500 documents", "5,000 queries / month", "2 GB storage", "GPT-4o-mini chat", "AES-256 file encryption", "Audit logs", "Priority support"],
+  team: ["2,000 documents", "20,000 queries / month", "20 GB storage", "GPT-4o-mini chat", "AES-256 file encryption", "Audit logs", "Team workspaces", "Up to 20 members", "Priority support", "SSO ready"],
 };
 
 const PLAN_COLORS: Record<string, string> = {
@@ -85,15 +32,12 @@ function formatBytes(bytes: number): string {
 }
 
 export default function Billing() {
-  const [location, navigate] = useLocation();
   const { toast } = useToast();
-  const [plans, setPlans]         = useState<Plan[]>([]);
   const [loadingPlan, setLoading] = useState<string | null>(null);
 
   const { data: me, loading: meLoading } = useCurrentUser();
   const { data: billing } = useBillingStatus();
 
-  // Check for Stripe redirect result
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     if (params.get("success")) {
@@ -106,26 +50,18 @@ export default function Billing() {
     }
   }, []);
 
-  // Fetch plans from API
-  useEffect(() => {
-    fetch("/api/plans")
-      .then((r) => r.json())
-      .then(setPlans)
-      .catch(() => {});
-  }, []);
-
   async function handleUpgrade(planId: string) {
     if (planId === "free") return;
     setLoading(planId);
     try {
-      const r = await fetch("/api/billing/checkout", {
+      const r = await authFetch("/api/billing/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ plan: planId }),
       });
       const data = await r.json();
       if (data.url) window.location.href = data.url;
-      else throw new Error(data.error ?? "Checkout failed");
+      else throw new Error(data.detail ?? data.error ?? "Checkout failed");
     } catch (err) {
       toast({ title: "Error", description: (err as Error).message, variant: "destructive" });
     } finally {
@@ -136,10 +72,10 @@ export default function Billing() {
   async function handlePortal() {
     setLoading("portal");
     try {
-      const r = await fetch("/api/billing/portal", { method: "POST" });
+      const r = await authFetch("/api/billing/portal", { method: "POST" });
       const data = await r.json();
       if (data.url) window.location.href = data.url;
-      else throw new Error(data.error ?? "Portal failed");
+      else throw new Error(data.detail ?? data.error ?? "Portal failed");
     } catch (err) {
       toast({ title: "Error", description: (err as Error).message, variant: "destructive" });
     } finally {
@@ -150,20 +86,17 @@ export default function Billing() {
   const currentPlan = me?.plan ?? "free";
   const usage = me?.usage;
   const limits = me?.limits;
-
-  const docPct   = limits ? Math.min(100, ((usage?.documents ?? 0) / limits.maxDocuments) * 100) : 0;
+  const docPct = limits ? Math.min(100, ((usage?.documents ?? 0) / limits.maxDocuments) * 100) : 0;
   const queryPct = limits ? Math.min(100, ((me?.queriesThisMonth ?? 0) / limits.maxQueriesPerMonth) * 100) : 0;
   const storagePct = limits ? Math.min(100, ((usage?.storageBytes ?? 0) / limits.maxStorageBytes) * 100) : 0;
 
   return (
     <div className="p-6 md:p-8 space-y-10 animate-in fade-in zoom-in duration-500 max-w-5xl">
-      {/* Header */}
       <div>
         <h1 className="text-3xl font-bold tracking-tight">Billing & Plans</h1>
         <p className="text-muted-foreground mt-2">Manage your subscription and usage.</p>
       </div>
 
-      {/* Current usage */}
       {!meLoading && me && (
         <Card>
           <CardHeader>
@@ -171,14 +104,10 @@ export default function Billing() {
               <CardTitle className="flex items-center gap-2">
                 <Crown className="w-4 h-4 text-amber-400" />
                 Current Plan
-                <Badge variant="outline" className="capitalize ml-2 font-semibold">
-                  {currentPlan}
-                </Badge>
-                {billing?.planStatus === "past_due" && (
-                  <Badge variant="destructive" className="ml-1">Past Due</Badge>
-                )}
+                <Badge variant="outline" className="capitalize ml-2 font-semibold">{currentPlan}</Badge>
+                {billing?.planStatus === "past_due" && <Badge variant="destructive" className="ml-1">Past Due</Badge>}
               </CardTitle>
-              {billing?.subscription && (
+              {billing?.stripeCustomerId && (
                 <Button variant="outline" size="sm" onClick={handlePortal} disabled={loadingPlan === "portal"}>
                   {loadingPlan === "portal" ? <Loader2 className="w-3.5 h-3.5 animate-spin mr-1.5" /> : <ExternalLink className="w-3.5 h-3.5 mr-1.5" />}
                   Manage Subscription
@@ -191,69 +120,51 @@ export default function Billing() {
               <div>
                 <div className="flex justify-between text-sm mb-1.5">
                   <span className="text-muted-foreground">Documents</span>
-                  <span className="font-medium">{usage?.documents ?? 0} / {limits?.maxDocuments ?? 5}</span>
+                  <span className="font-medium">{usage?.documents ?? 0} / {limits?.maxDocuments ?? 10}</span>
                 </div>
                 <Progress value={docPct} className="h-1.5" />
               </div>
               <div>
                 <div className="flex justify-between text-sm mb-1.5">
                   <span className="text-muted-foreground">Queries this month</span>
-                  <span className="font-medium">{me.queriesThisMonth} / {limits?.maxQueriesPerMonth ?? 100}</span>
+                  <span className="font-medium">{me.queriesThisMonth} / {limits?.maxQueriesPerMonth ?? 50}</span>
                 </div>
                 <Progress value={queryPct} className="h-1.5" />
               </div>
               <div>
                 <div className="flex justify-between text-sm mb-1.5">
                   <span className="text-muted-foreground">Storage</span>
-                  <span className="font-medium">{formatBytes(usage?.storageBytes ?? 0)} / {formatBytes(limits?.maxStorageBytes ?? 50*1024*1024)}</span>
+                  <span className="font-medium">{formatBytes(usage?.storageBytes ?? 0)} / {formatBytes(limits?.maxStorageBytes ?? 50 * 1024 * 1024)}</span>
                 </div>
                 <Progress value={storagePct} className="h-1.5" />
               </div>
             </div>
-            {billing?.subscription?.cancelAtPeriodEnd && (
-              <div className="flex items-center gap-2 text-sm text-amber-400 bg-amber-500/10 border border-amber-500/20 rounded-lg px-3.5 py-2.5">
-                <AlertCircle className="w-4 h-4 shrink-0" />
-                Your subscription will be canceled on{" "}
-                {new Date(billing.subscription.currentPeriodEnd!).toLocaleDateString()}. Reactivate any time.
-              </div>
-            )}
           </CardContent>
         </Card>
       )}
 
-      {/* Plan cards */}
       <div>
         <h2 className="text-xl font-semibold mb-6">Choose a Plan</h2>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
           {(["free", "pro", "team"] as const).map((planId) => {
-            const planData = plans.find((p) => p.id === planId);
             const isActive = currentPlan === planId;
             const features = PLAN_FEATURES[planId];
-
+            const prices: Record<string, string> = { free: "$0", pro: "$19", team: "$79" };
             return (
-              <Card
-                key={planId}
-                className={`relative flex flex-col ${PLAN_COLORS[planId]} transition-all duration-200`}
-              >
+              <Card key={planId} className={`relative flex flex-col ${PLAN_COLORS[planId]} transition-all duration-200`}>
                 {PLAN_BADGE[planId] && (
-                  <div className="absolute -top-3 left-1/2 -translate-x-1/2">
-                    {PLAN_BADGE[planId]}
-                  </div>
+                  <div className="absolute -top-3 left-1/2 -translate-x-1/2">{PLAN_BADGE[planId]}</div>
                 )}
                 <CardHeader className="pb-4">
                   <div className="flex items-start justify-between">
                     <div>
                       <CardTitle className="capitalize text-lg">{planId}</CardTitle>
                       <div className="mt-2">
-                        <span className="text-3xl font-bold">
-                          {planData ? `$${planData.priceMonthly}` : planId === "free" ? "$0" : planId === "pro" ? "$19" : "$79"}
-                        </span>
+                        <span className="text-3xl font-bold">{prices[planId]}</span>
                         {planId !== "free" && <span className="text-muted-foreground text-sm">/mo</span>}
                       </div>
                     </div>
-                    {isActive && (
-                      <CheckCircle2 className="w-5 h-5 text-primary mt-1" />
-                    )}
+                    {isActive && <CheckCircle2 className="w-5 h-5 text-primary mt-1" />}
                   </div>
                 </CardHeader>
                 <CardContent className="flex flex-col flex-1 gap-4">
@@ -271,9 +182,7 @@ export default function Billing() {
                     disabled={isActive || loadingPlan === planId || planId === "free"}
                     onClick={() => handleUpgrade(planId)}
                   >
-                    {loadingPlan === planId ? (
-                      <Loader2 className="w-4 h-4 animate-spin mr-2" />
-                    ) : null}
+                    {loadingPlan === planId ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
                     {isActive ? "Current Plan" : planId === "free" ? "Free Forever" : `Upgrade to ${planId.charAt(0).toUpperCase() + planId.slice(1)}`}
                   </Button>
                 </CardContent>
@@ -283,25 +192,20 @@ export default function Billing() {
         </div>
       </div>
 
-      {/* Security features */}
       <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Security & Compliance</CardTitle>
-        </CardHeader>
+        <CardHeader><CardTitle className="text-base">Security & Compliance</CardTitle></CardHeader>
         <CardContent>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
             {[
-              { icon: Lock,     label: "AES-256 Encryption",    pro: true  },
-              { icon: Shield,   label: "GDPR Compliant",        pro: false },
-              { icon: BarChart2, label: "Audit Logs",           pro: true  },
-              { icon: Users,    label: "Team Workspaces",       pro: true  },
+              { icon: Lock,      label: "AES-256 Encryption", pro: true },
+              { icon: Shield,    label: "GDPR Compliant",     pro: false },
+              { icon: BarChart2, label: "Audit Logs",         pro: true },
+              { icon: Users,     label: "Team Workspaces",    pro: true },
             ].map(({ icon: Icon, label, pro }) => (
               <div key={label} className="flex flex-col items-center gap-2 p-4 rounded-lg bg-muted/40 text-center">
                 <Icon className={`w-5 h-5 ${!pro || currentPlan !== "free" ? "text-primary" : "text-muted-foreground"}`} />
                 <p className="text-xs font-medium text-foreground">{label}</p>
-                <p className="text-xs text-muted-foreground">
-                  {!pro ? "All plans" : currentPlan === "free" ? "Pro / Team" : "✓ Enabled"}
-                </p>
+                <p className="text-xs text-muted-foreground">{!pro ? "All plans" : currentPlan === "free" ? "Pro / Team" : "✓ Enabled"}</p>
               </div>
             ))}
           </div>

@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { authFetch } from "../lib/use-auth";
 
 export interface UserLimits {
   maxDocuments: number;
@@ -11,8 +12,7 @@ export interface UserLimits {
 }
 
 export interface CurrentUser {
-  id: number;
-  clerkId: string;
+  id: string;
   email: string;
   name: string;
   plan: "free" | "pro" | "team";
@@ -43,7 +43,7 @@ export function useCurrentUser() {
   const [error, setError]     = useState<string | null>(null);
 
   useEffect(() => {
-    fetch("/api/users/me")
+    authFetch("/api/users/me")
       .then((r) => {
         if (!r.ok) throw new Error(`${r.status}`);
         return r.json();
@@ -61,7 +61,7 @@ export function useBillingStatus() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetch("/api/billing/status")
+    authFetch("/api/billing/status")
       .then((r) => r.ok ? r.json() : null)
       .then(setData)
       .catch(() => {})

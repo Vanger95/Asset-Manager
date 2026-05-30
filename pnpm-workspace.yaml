@@ -29,6 +29,8 @@ catalog:
   vite: ^7.3.2
   wouter: ^3.3.5
   zod: 3.25.76
+  stripe: ^11.4.1
+  '@supabase/supabase-js': ^2.49.8
 
 minimumReleaseAge: 1440
 

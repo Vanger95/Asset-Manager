@@ -1,5 +1,7 @@
-import React, { useState } from "react";
-import { useListDocuments, useDeleteDocument, useReindexDocument, getListDocumentsQueryKey, getGetStatsQueryKey } from "@workspace/api-client-react";
+import React from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { authFetch } from "@/lib/use-auth";
+import { DOCUMENTS_QUERY_KEY, STATS_QUERY_KEY } from "@/lib/query-keys";
 import { UploadDocumentArea } from "@/components/UploadDocumentArea";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -8,62 +10,61 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Skeleton } from "@/components/ui/skeleton";
 import { FileText, MoreHorizontal, RefreshCw, Trash2, File, FileCode, FileSpreadsheet } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "@/hooks/use-toast";
 
 export default function Documents() {
-  const { data: documents, isLoading } = useListDocuments();
-  const deleteMutation = useDeleteDocument();
-  const reindexMutation = useReindexDocument();
   const queryClient = useQueryClient();
 
+  const { data: documents, isLoading } = useQuery({
+    queryKey: DOCUMENTS_QUERY_KEY,
+    queryFn: () => authFetch("/api/documents").then((r) => r.json()),
+    refetchInterval: (query) => {
+      const docs = query.state.data as any[];
+      return docs?.some((d) => d.status === "processing") ? 3000 : false;
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (id: number) => authFetch(`/api/documents/${id}`, { method: "DELETE" }),
+    onSuccess: () => {
+      toast({ title: "Document deleted" });
+      queryClient.invalidateQueries({ queryKey: DOCUMENTS_QUERY_KEY });
+      queryClient.invalidateQueries({ queryKey: STATS_QUERY_KEY });
+    },
+    onError: () => toast({ title: "Failed to delete", variant: "destructive" }),
+  });
+
+  const reindexMutation = useMutation({
+    mutationFn: (id: number) => authFetch(`/api/documents/${id}/reindex`, { method: "POST" }).then((r) => r.json()),
+    onSuccess: () => {
+      toast({ title: "Re-indexing started" });
+      queryClient.invalidateQueries({ queryKey: DOCUMENTS_QUERY_KEY });
+    },
+    onError: () => toast({ title: "Failed to re-index", variant: "destructive" }),
+  });
+
   const getFileIcon = (type: string) => {
-    if (type.includes('pdf')) return <FileText className="h-4 w-4 text-red-500" />;
-    if (type.includes('csv') || type.includes('xlsx') || type.includes('spreadsheet')) return <FileSpreadsheet className="h-4 w-4 text-green-500" />;
-    if (type.includes('text') || type.includes('txt')) return <FileCode className="h-4 w-4 text-blue-500" />;
+    if (type === "pdf") return <FileText className="h-4 w-4 text-red-500" />;
+    if (type === "csv" || type === "xlsx" || type === "xls") return <FileSpreadsheet className="h-4 w-4 text-green-500" />;
+    if (type === "txt") return <FileCode className="h-4 w-4 text-blue-500" />;
     return <File className="h-4 w-4 text-muted-foreground" />;
   };
 
   const getStatusBadge = (status: string) => {
-    switch(status) {
-      case 'indexed': return <Badge variant="secondary" className="bg-emerald-500/10 text-emerald-500 hover:bg-emerald-500/20 border-emerald-500/20">Indexed</Badge>;
-      case 'processing': return <Badge variant="secondary" className="bg-blue-500/10 text-blue-500 hover:bg-blue-500/20 border-blue-500/20">Processing</Badge>;
-      case 'failed': return <Badge variant="destructive">Failed</Badge>;
-      default: return <Badge variant="outline">Pending</Badge>;
+    switch (status) {
+      case "indexed":    return <Badge variant="secondary" className="bg-emerald-500/10 text-emerald-500 hover:bg-emerald-500/20 border-emerald-500/20">Indexed</Badge>;
+      case "processing": return <Badge variant="secondary" className="bg-blue-500/10 text-blue-500 hover:bg-blue-500/20 border-blue-500/20">Processing</Badge>;
+      case "failed":     return <Badge variant="destructive">Failed</Badge>;
+      default:           return <Badge variant="outline">Pending</Badge>;
     }
   };
 
   const formatBytes = (bytes: number) => {
-    if (bytes === 0) return '0 B';
+    if (bytes === 0) return "0 B";
     const k = 1024;
-    const sizes = ['B', 'KB', 'MB', 'GB', 'TB'];
+    const sizes = ["B", "KB", "MB", "GB", "TB"];
     const i = Math.floor(Math.log(bytes) / Math.log(k));
-    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
-  };
-
-  const handleDelete = (id: number) => {
-    deleteMutation.mutate({ id }, {
-      onSuccess: () => {
-        toast({ title: "Document deleted" });
-        queryClient.invalidateQueries({ queryKey: getListDocumentsQueryKey() });
-        queryClient.invalidateQueries({ queryKey: getGetStatsQueryKey() });
-      },
-      onError: (err) => {
-        toast({ title: "Failed to delete", description: err.message, variant: "destructive" });
-      }
-    });
-  };
-
-  const handleReindex = (id: number) => {
-    reindexMutation.mutate({ id }, {
-      onSuccess: () => {
-        toast({ title: "Re-indexing started" });
-        queryClient.invalidateQueries({ queryKey: getListDocumentsQueryKey() });
-      },
-      onError: (err) => {
-        toast({ title: "Failed to re-index", description: err.message, variant: "destructive" });
-      }
-    });
+    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + " " + sizes[i];
   };
 
   return (
@@ -99,28 +100,24 @@ export default function Documents() {
                   <TableCell><Skeleton className="h-8 w-8 ml-auto" /></TableCell>
                 </TableRow>
               ))
-            ) : documents?.length === 0 ? (
+            ) : !documents || documents.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={6} className="h-24 text-center text-muted-foreground">
                   No documents uploaded yet.
                 </TableCell>
               </TableRow>
             ) : (
-              documents?.map((doc) => (
+              documents.map((doc: any) => (
                 <TableRow key={doc.id} className="border-border hover:bg-muted/50 group">
                   <TableCell className="font-medium">
                     <div className="flex items-center gap-2">
-                      <div className="p-2 rounded bg-muted">
-                        {getFileIcon(doc.fileType)}
-                      </div>
-                      <span className="truncate max-w-[200px] block" title={doc.name}>
-                        {doc.name}
-                      </span>
+                      <div className="p-2 rounded bg-muted">{getFileIcon(doc.fileType)}</div>
+                      <span className="truncate max-w-[200px] block" title={doc.name}>{doc.name}</span>
                     </div>
                   </TableCell>
                   <TableCell>{getStatusBadge(doc.status)}</TableCell>
                   <TableCell className="text-muted-foreground">{formatBytes(doc.fileSize)}</TableCell>
-                  <TableCell className="text-muted-foreground">{doc.chunkCount || '-'}</TableCell>
+                  <TableCell className="text-muted-foreground">{doc.chunkCount || "-"}</TableCell>
                   <TableCell className="text-muted-foreground">{new Date(doc.createdAt).toLocaleDateString()}</TableCell>
                   <TableCell className="text-right">
                     <DropdownMenu>
@@ -131,11 +128,11 @@ export default function Documents() {
                         </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end" className="bg-popover border-border">
-                        <DropdownMenuItem onClick={() => handleReindex(doc.id)} className="cursor-pointer">
+                        <DropdownMenuItem onClick={() => reindexMutation.mutate(doc.id)} className="cursor-pointer">
                           <RefreshCw className="mr-2 h-4 w-4 text-muted-foreground" />
                           <span>Re-index</span>
                         </DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => handleDelete(doc.id)} className="text-destructive focus:text-destructive cursor-pointer">
+                        <DropdownMenuItem onClick={() => deleteMutation.mutate(doc.id)} className="text-destructive focus:text-destructive cursor-pointer">
                           <Trash2 className="mr-2 h-4 w-4" />
                           <span>Delete</span>
                         </DropdownMenuItem>

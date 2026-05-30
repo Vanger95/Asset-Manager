@@ -10,7 +10,8 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
-import { useListDocuments } from "@workspace/api-client-react";
+import { useQuery } from "@tanstack/react-query";
+import { authFetch } from "@/lib/use-auth";
 
 const basePath = import.meta.env.BASE_URL.replace(/\/$/, "");
 
@@ -92,7 +93,10 @@ function copyToClipboard(text: string): Promise<void> {
 }
 
 export default function AITools() {
-  const { data: allDocs } = useListDocuments();
+  const { data: allDocs } = useQuery({
+    queryKey: ["documents"],
+    queryFn: () => authFetch("/api/documents").then((r) => r.json()),
+  });
   const { toast } = useToast();
 
   const indexedDocs = (allDocs ?? []).filter((d) => d.status === "indexed");
@@ -126,10 +130,9 @@ export default function AITools() {
     setIsRunning(true);
     setResult(null);
     try {
-      const resp = await fetch(`${basePath}/api/ai/tools`, {
+      const resp = await authFetch("/api/ai/tools", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        credentials: "include",
         body: JSON.stringify({
           tool: selectedTool.id,
           documentIds: selectedDocIds,

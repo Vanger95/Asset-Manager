@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { useUser, useClerk } from "@clerk/react";
+import { useAuth } from "../lib/use-auth";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -7,11 +7,9 @@ import { Switch } from "@/components/ui/switch";
 import { User, Mail, Shield, Moon, Sun, LogOut } from "lucide-react";
 
 export default function Settings() {
-  const { user, isLoaded } = useUser();
-  const { signOut } = useClerk();
+  const { user, signOut } = useAuth();
   const [isDark, setIsDark] = useState(true);
 
-  // Sync theme with HTML class
   useEffect(() => {
     const isDarkClass = document.documentElement.classList.contains("dark");
     setIsDark(isDarkClass);
@@ -34,7 +32,6 @@ export default function Settings() {
       </div>
 
       <div className="grid gap-6">
-        {/* Profile Card */}
         <Card className="bg-card border-border">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
@@ -44,7 +41,7 @@ export default function Settings() {
             <CardDescription>Your personal information</CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
-            {!isLoaded ? (
+            {!user ? (
               <div className="space-y-4">
                 <div className="h-10 w-full bg-muted rounded animate-pulse" />
                 <div className="h-10 w-full bg-muted rounded animate-pulse" />
@@ -57,18 +54,18 @@ export default function Settings() {
                       <User className="h-6 w-6 text-primary" />
                     </div>
                     <div>
-                      <p className="font-medium">{user?.fullName || "User"}</p>
+                      <p className="font-medium">{user.user_metadata?.full_name || "User"}</p>
                       <div className="flex items-center text-sm text-muted-foreground mt-0.5">
                         <Mail className="w-3 h-3 mr-1.5" />
-                        {user?.primaryEmailAddress?.emailAddress}
+                        {user.email}
                       </div>
                     </div>
                   </div>
                 </div>
-                
+
                 <div className="flex items-center gap-2 text-sm text-muted-foreground">
                   <Shield className="w-4 h-4" />
-                  Authentication managed securely by Clerk.
+                  Authentication managed securely by Supabase.
                 </div>
               </>
             )}
@@ -81,7 +78,6 @@ export default function Settings() {
           </CardFooter>
         </Card>
 
-        {/* Preferences Card */}
         <Card className="bg-card border-border">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
@@ -98,7 +94,7 @@ export default function Settings() {
                   Use the dark theme for the application.
                 </p>
               </div>
-              <Switch 
+              <Switch
                 checked={isDark}
                 onCheckedChange={toggleTheme}
                 className="data-[state=checked]:bg-primary"
