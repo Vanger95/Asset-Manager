@@ -1,6 +1,6 @@
-# DocAssist
+# FileMind AI (formerly DocAssist)
 
-An AI-powered document assistant SaaS app. Users upload documents (PDF, CSV, TXT, DOCX, XLSX) and chat with them using RAG (retrieval-augmented generation) powered by OpenAI GPT-4o-mini and text-embedding-3-small.
+AI-powered document SaaS — "Chat with every business file." Users upload PDFs, spreadsheets, contracts, policies, and reports, then ask questions and get instant answers with source citations. Powered by OpenAI GPT-4o-mini + text-embedding-3-small.
 
 ## Run & Operate
 

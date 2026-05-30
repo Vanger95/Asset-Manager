@@ -12,6 +12,7 @@ import rrJobsRouter      from "./rrJobs";
 import rrCandidatesRouter from "./rrCandidates";
 import rrAnalyticsRouter from "./rrAnalytics";
 import rrBillingRouter   from "./rrBilling";
+import aiToolsRouter     from "./aiTools";
 
 const router: IRouter = Router();
 
@@ -28,5 +29,6 @@ router.use(rrJobsRouter);
 router.use(rrCandidatesRouter);
 router.use(rrAnalyticsRouter);
 router.use(rrBillingRouter);
+router.use(aiToolsRouter);
 
 export default router;

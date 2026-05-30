@@ -7,6 +7,9 @@ import { QueryClient, QueryClientProvider, useQueryClient } from "@tanstack/reac
 
 import { AppLayout } from "./components/layout/AppLayout";
 import { Toaster } from "@/components/ui/toaster";
+import Landing  from "./pages/Landing";
+import AITools  from "./pages/AITools";
+import Pricing  from "./pages/Pricing";
 
 const clerkPubKey = publishableKeyFromHost(
   window.location.hostname,
@@ -60,18 +63,7 @@ function HomeRedirect() {
   return (
     <>
       <Show when="signed-in"><Redirect to="/dashboard" /></Show>
-      <Show when="signed-out">
-        <div className="min-h-screen flex items-center justify-center bg-background text-foreground flex-col">
-          <h1 className="text-4xl font-bold text-center mb-6">DocAssist</h1>
-          <p className="text-xl text-muted-foreground text-center mb-8 max-w-md">
-            The precision tool for knowledge workers to query and extract from dense documents.
-          </p>
-          <div className="flex gap-4">
-            <a href={`${basePath}/sign-in`} className="bg-primary text-primary-foreground px-6 py-3 rounded-md font-medium hover:bg-primary/90">Sign In</a>
-            <a href={`${basePath}/sign-up`} className="bg-card text-foreground border border-border px-6 py-3 rounded-md font-medium hover:bg-muted">Sign Up</a>
-          </div>
-        </div>
-      </Show>
+      <Show when="signed-out"><Landing /></Show>
     </>
   );
 }
@@ -144,10 +136,12 @@ function App() {
             <Route path="/sign-in/*?" component={SignInPage} />
             <Route path="/sign-up/*?" component={SignUpPage} />
 
+            <Route path="/pricing"             component={Pricing}     />
             <ProtectedRoute path="/dashboard"      component={Dashboard}   />
             <ProtectedRoute path="/documents"      component={Documents}   />
             <ProtectedRoute path="/chat"           component={ChatList}    />
             <ProtectedRoute path="/chat/:sessionId" component={ChatSession} />
+            <ProtectedRoute path="/ai-tools"       component={AITools}     />
             <ProtectedRoute path="/analytics"      component={Analytics}   />
             <ProtectedRoute path="/billing"        component={Billing}     />
             <ProtectedRoute path="/team"           component={Team}        />

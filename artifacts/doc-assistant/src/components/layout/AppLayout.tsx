@@ -9,11 +9,12 @@ import {
   Settings,
   LogOut,
   Menu,
-  FileText,
+  Brain,
   CreditCard,
   Users,
   Shield,
   Crown,
+  Sparkles,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
@@ -28,8 +29,9 @@ const PLAN_BADGE: Record<string, React.ReactNode> = {
 
 const BASE_NAV = [
   { href: "/dashboard",   label: "Dashboard",  icon: LayoutDashboard },
-  { href: "/documents",   label: "Documents",  icon: Files },
-  { href: "/chat",        label: "Sessions",   icon: MessageSquare },
+  { href: "/documents",   label: "Files",      icon: Files },
+  { href: "/chat",        label: "Chat",       icon: MessageSquare },
+  { href: "/ai-tools",    label: "AI Tools",   icon: Sparkles },
   { href: "/analytics",   label: "Analytics",  icon: BarChart },
 ];
 
@@ -63,10 +65,10 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
       {/* Logo */}
       <div className="p-5 flex items-center gap-3 border-b border-border/60">
         <div className="w-7 h-7 rounded-lg bg-primary flex items-center justify-center shrink-0">
-          <FileText className="w-4 h-4 text-primary-foreground" />
+          <Brain className="w-4 h-4 text-primary-foreground" />
         </div>
         <div className="flex items-center gap-1.5">
-          <span className="font-bold text-base text-foreground">DocAssist</span>
+          <span className="font-bold text-base text-foreground">FileMind AI</span>
           {plan !== "free" && PLAN_BADGE[plan]}
         </div>
       </div>
@@ -167,9 +169,9 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
       <div className="md:hidden flex items-center justify-between p-4 border-b border-border bg-card fixed top-0 left-0 right-0 z-50">
         <div className="flex items-center gap-2">
           <div className="w-6 h-6 rounded-md bg-primary flex items-center justify-center">
-            <FileText className="w-3.5 h-3.5 text-primary-foreground" />
+            <Brain className="w-3.5 h-3.5 text-primary-foreground" />
           </div>
-          <span className="font-bold">DocAssist</span>
+          <span className="font-bold">FileMind AI</span>
           {plan !== "free" && PLAN_BADGE[plan]}
         </div>
         <Sheet>
