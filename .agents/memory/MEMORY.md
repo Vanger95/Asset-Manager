@@ -1,3 +1,4 @@
+- [Expo mobile restart deadlock](expo-mobile-restart-deadlock.md) — restart_workflow always fails DIDNT_OPEN_A_PORT for kind="mobile" artifacts; platform bug, no workaround found; do not attempt to fix.
 - [RecruitRank hook arg order](recruitrank-hook-args.md) — Orval hooks without path params take (options?) only; hooks WITH path/query params take (params?, options?) — do not confuse the two.
 - [Clerk SPA routing](clerk-spa-routing.md) — For wouter SPAs, SignIn/SignUp need path=`${basePath}/sign-in`, routing="path", and route wildcards `/sign-in/*?`. ProtectedRoute must use useEffect for redirect, not inline setLocation.
 - [FileMind AI rebrand](filemind-rebrand.md) — DocAssist rebranded to FileMind AI; new pages, routes, and AI Tools endpoint added.

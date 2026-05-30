@@ -1,0 +1,8 @@
+uploads = []
+outputs = []
+
+[[generated]]
+id = "iBfcfhaQmhWr9gnd3qipQ"
+uri = "file://artifacts/filemind-mobile/assets/images/icon.png"
+type = "image"
+title = "generated_image"
