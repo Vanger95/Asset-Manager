@@ -1,0 +1,331 @@
+Act as a Senior SaaS Architect, Senior AI Engineer, Product Manager, and Startup CTO.
+
+Build a COMPLETE production-ready SaaS called:
+
+FileMind AI
+
+Tagline:
+"Chat with every business file."
+
+Goal:
+A subscription-based AI platform where businesses upload documents, spreadsheets, reports, policies, contracts, CVs, and data files, then ask questions and get answers with source citations.
+
+This must be ready to sell to real customers.
+
+Target Customers:
+
+* SMEs
+* Recruitment agencies
+* Accountants
+* Consultants
+* Property managers
+* Training providers
+* Schools
+* Small law firms
+* HR teams
+
+Core Value:
+Save hours of manual document searching, analysis, and reporting.
+
+Supported Files:
+
+* PDF
+* DOCX
+* TXT
+* CSV
+* XLSX
+
+Use Cases:
+
+* Chat with company policies
+* Analyse spreadsheets
+* Search contracts
+* Compare reports
+* Summarise documents
+* Extract insights from CSV files
+* Ask questions across multiple uploaded files
+* Analyse CVs and job descriptions
+* Generate reports from business documents
+
+Tech Stack:
+
+Frontend:
+
+* React
+* Vite
+* TailwindCSS
+* Shadcn UI
+* Framer Motion
+* React Router
+* Axios
+
+Backend:
+
+* FastAPI
+* Python 3.12
+
+Database:
+
+* PostgreSQL
+
+Vector Database:
+
+* ChromaDB for MVP
+* pgvector later
+
+Authentication:
+
+* Supabase Auth
+
+Payments:
+
+* Stripe
+
+AI:
+
+* OpenAI GPT-4o-mini
+* OpenAI text-embedding-3-small
+
+Deployment:
+
+* Replit first
+* Local development compatible
+* Docker-ready
+
+Subscription Pricing:
+
+Free Plan:
+£0/month
+
+* 10 file uploads
+* 50 AI questions/month
+* 1 workspace
+
+Starter Plan:
+£19/month
+
+* 100 file uploads
+* 500 AI questions/month
+* 1 workspace
+* Source citations
+
+Pro Plan:
+£49/month
+
+* 1,000 file uploads
+* 5,000 AI questions/month
+* 3 workspaces
+* Analytics dashboard
+* Priority processing
+
+Business Plan:
+£99/month
+
+* Unlimited file uploads
+* 20,000 AI questions/month
+* 10 workspaces
+* Team members
+* Export reports
+* Priority support
+
+Do NOT use £299 pricing.
+
+Core Features:
+
+Authentication:
+
+* Register
+* Login
+* Logout
+* Forgot password
+* User profile
+
+Workspace:
+
+* Create workspace
+* Rename workspace
+* Delete workspace
+* Invite team members later
+
+File Management:
+
+* Upload PDF, DOCX, TXT, CSV, XLSX
+* Multiple file upload
+* Delete files
+* View uploaded files
+* File metadata
+* File size validation
+* Re-index files
+
+AI Chat:
+
+* Ask questions across uploaded files
+* Ask questions inside selected files
+* Source citations
+* File references
+* Page number for PDF
+* Row number for CSV
+* Sheet name and row number for XLSX
+* Paragraph number for DOCX
+* Confidence score
+* Chat history
+
+AI Tools:
+
+* Summarise file
+* Extract key points
+* Generate report
+* Compare files
+* Find risks
+* Extract action items
+* Analyse CSV/XLSX data
+* Generate business insights
+
+Dashboard:
+
+* Total files
+* Total questions
+* Storage usage
+* Current plan
+* Usage limits
+* Recent chats
+* Recent uploads
+
+Analytics:
+
+* Questions over time
+* Most used files
+* File types uploaded
+* Usage by workspace
+
+Billing:
+
+* Stripe checkout
+* Stripe billing portal
+* Subscription status
+* Usage limits per plan
+
+Security:
+
+* JWT authentication
+* Workspace data isolation
+* Secure file uploads
+* File type validation
+* Rate limiting
+* GDPR-friendly delete data option
+
+Frontend Design:
+
+* Premium SaaS look
+* Dark mode
+* Clean dashboard
+* Professional UI
+* Mobile responsive
+* Similar quality to Stripe, Linear, Notion, and ChatGPT
+
+Pages:
+
+1. Landing page
+2. Pricing page
+3. Register page
+4. Login page
+5. Dashboard
+6. Upload files
+7. AI chat
+8. File library
+9. Analytics
+10. Billing
+11. Settings
+
+Landing Page:
+
+Headline:
+"Chat With Every Business File"
+
+Subheadline:
+"Upload PDFs, spreadsheets, contracts, policies, reports, and documents. Ask questions and get instant answers with sources."
+
+CTA:
+"Start Free"
+
+Sections:
+
+* Problem
+* Features
+* Use cases
+* Pricing
+* FAQ
+* Footer
+
+API Endpoints:
+
+Auth:
+
+* POST /auth/register
+* POST /auth/login
+* POST /auth/logout
+
+Files:
+
+* POST /files/upload
+* GET /files
+* DELETE /files/{file_id}
+* POST /files/{file_id}/reindex
+
+Chat:
+
+* POST /chat/ask
+* GET /chat/history
+
+AI Tools:
+
+* POST /ai/summarise
+* POST /ai/compare
+* POST /ai/extract-actions
+* POST /ai/analyse-spreadsheet
+* POST /ai/generate-report
+
+Dashboard:
+
+* GET /dashboard/stats
+
+Billing:
+
+* POST /billing/create-checkout-session
+* POST /billing/create-portal-session
+* POST /billing/webhook
+* GET /billing/subscription
+
+Database Tables:
+
+* users
+* workspaces
+* workspace_members
+* files
+* file_chunks
+* chats
+* chat_messages
+* subscriptions
+* usage_logs
+
+Output Required:
+
+First generate:
+
+1. Complete folder structure
+2. Database schema
+3. Full system architecture
+4. API endpoint design
+5. Frontend page structure
+6. MVP launch plan
+7. Deployment plan for Replit and local
+
+Do not write code yet.
+
+Wait for my approval before generating code.
+
+Important:
+This is a real SaaS product for paying customers.
+Make the pricing realistic and affordable.
+Do not make it only for CVs.
+Make it useful for many business document types.
