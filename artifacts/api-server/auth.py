@@ -12,20 +12,19 @@ def _decode_token(token: str) -> dict:
     settings = get_settings()
     secret = settings.supabase_jwt_secret
 
+    if not secret:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Server is not configured for authentication (missing SUPABASE_JWT_SECRET).",
+        )
+
     try:
-        if secret:
-            payload = jwt.decode(
-                token,
-                secret,
-                algorithms=["HS256"],
-                options={"verify_aud": False},
-            )
-        else:
-            payload = jwt.decode(
-                token,
-                options={"verify_signature": False, "verify_aud": False},
-                algorithms=["HS256"],
-            )
+        payload = jwt.decode(
+            token,
+            secret,
+            algorithms=["HS256"],
+            options={"verify_aud": False},
+        )
         return payload
     except PyJWTError as e:
         raise HTTPException(

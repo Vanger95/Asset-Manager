@@ -114,13 +114,11 @@ async def rr_webhook(request: Request):
     settings = get_settings()
 
     if not settings.stripe_webhook_secret:
-        import json
-        event = json.loads(payload)
-    else:
-        try:
-            event = stripe.Webhook.construct_event(payload, sig, settings.stripe_webhook_secret)
-        except stripe.SignatureVerificationError as e:
-            raise HTTPException(400, f"Invalid signature: {e}")
+        raise HTTPException(503, "Webhook not configured: STRIPE_WEBHOOK_SECRET is missing.")
+    try:
+        event = stripe.Webhook.construct_event(payload, sig, settings.stripe_webhook_secret)
+    except stripe.SignatureVerificationError as e:
+        raise HTTPException(400, f"Invalid signature: {e}")
 
     db = get_supabase()
     event_type = event["type"] if isinstance(event, dict) else event.type
