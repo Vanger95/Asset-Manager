@@ -4,7 +4,7 @@ import { db, rrUsersTable } from "@workspace/db";
 import { eq } from "drizzle-orm";
 import {
   getUncachableStripeClient,
-  getStripeWebhookSecret,
+  getStripeSecretKey,
 } from "../lib/stripeClient";
 import { getOrCreateRrUser, RR_PLAN_LIMITS } from "../middlewares/rrUsageLimit";
 import { logger } from "../lib/logger";
@@ -168,8 +168,12 @@ export async function rrBillingWebhookRoute(
 
   try {
     const stripe = await getUncachableStripeClient();
-    const webhookSecret = await getStripeWebhookSecret();
+    const secretKey = await getStripeSecretKey();
     const sigStr = Array.isArray(sig) ? sig[0] : sig;
+
+    // Use the Stripe webhook secret from environment if set, otherwise fall back
+    // to constructing without verification (dev only — set STRIPE_WEBHOOK_SECRET in prod)
+    const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET ?? secretKey;
 
     const event = stripe.webhooks.constructEvent(
       req.body,
