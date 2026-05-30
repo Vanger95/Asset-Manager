@@ -54,10 +54,10 @@ async def _sse_generator(session_id: int, user_id: str, question: str):
     hist_resp = db.table("messages").select("role,content").eq("session_id", session_id).order("created_at").execute()
     history = hist_resp.data or []
 
-    # Get doc names
+    # Get doc names — filter by user_id to prevent cross-tenant filename disclosure
     doc_names: dict[int, str] = {}
     if doc_ids:
-        docs_resp = db.table("documents").select("id,filename").in_("id", doc_ids).execute()
+        docs_resp = db.table("documents").select("id,filename").eq("user_id", user_id).in_("id", doc_ids).execute()
         doc_names = {d["id"]: d["filename"] for d in (docs_resp.data or [])}
 
     # Retrieve chunks

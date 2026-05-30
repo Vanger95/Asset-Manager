@@ -16,6 +16,7 @@ from routes.rr_candidates import router as rr_candidates_router
 from routes.rr_analytics import router as rr_analytics_router
 from routes.rr_billing import router as rr_billing_router
 from routes.users import router as users_router
+from routes.audit import router as audit_router
 
 logging.basicConfig(
     level=logging.INFO,
@@ -68,3 +69,4 @@ app.include_router(rr_candidates_router, prefix="/api")
 app.include_router(rr_analytics_router, prefix="/api")
 app.include_router(rr_billing_router, prefix="/api")
 app.include_router(users_router, prefix="/api")
+app.include_router(audit_router, prefix="/api")

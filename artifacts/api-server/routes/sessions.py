@@ -1,3 +1,4 @@
+from __future__ import annotations
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 from database import get_supabase
@@ -46,7 +47,15 @@ async def list_sessions(user: dict = Depends(get_current_user)):
 async def create_session(body: CreateSessionBody, user: dict = Depends(get_current_user)):
     db = get_supabase()
     user_id = user["sub"]
-    db.table("users").upsert({"id": user_id, "plan": "free"}, on_conflict="id").execute()
+
+    # Validate that all requested document IDs belong to this user
+    if body.documentIds:
+        owned = db.table("documents").select("id").eq("user_id", user_id).in_("id", body.documentIds).execute()
+        owned_ids = {d["id"] for d in (owned.data or [])}
+        invalid = [did for did in body.documentIds if did not in owned_ids]
+        if invalid:
+            raise HTTPException(403, f"Documents not found or not owned by user: {invalid}")
+
     resp = db.table("sessions").insert({
         "user_id": user_id,
         "title": body.title,

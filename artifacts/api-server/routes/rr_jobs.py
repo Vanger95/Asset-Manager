@@ -91,7 +91,10 @@ async def create_job(body: CreateJobBody, user: dict = Depends(get_current_user)
     if not body.title.strip():
         raise HTTPException(400, "Title is required")
 
-    db.table("rr_users").upsert({"id": user_id, "plan": "free"}, on_conflict="id").execute()
+    # Only create rr_users row if it doesn't exist — preserve webhook-managed plan
+    existing = db.table("rr_users").select("id").eq("id", user_id).maybe_single().execute()
+    if not existing.data:
+        db.table("rr_users").insert({"id": user_id, "plan": "free"}).execute()
 
     resp = db.table("rr_jobs").insert({
         "user_id": user_id,

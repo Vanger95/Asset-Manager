@@ -1,3 +1,4 @@
+from __future__ import annotations
 from fastapi import APIRouter, Depends
 from database import get_supabase
 from auth import get_current_user
@@ -13,7 +14,14 @@ async def get_me(user: dict = Depends(get_current_user)):
     user_id = user["sub"]
     user_email = user.get("email", "")
 
-    db.table("users").upsert({"id": user_id, "plan": "free"}, on_conflict="id").execute()
+    # Only set defaults for brand-new rows — never overwrite plan/billing fields
+    existing = db.table("users").select("id").eq("id", user_id).maybe_single().execute()
+    if not existing.data:
+        db.table("users").insert({
+            "id": user_id,
+            "email": user_email,
+            "plan": "free",
+        }).execute()
 
     row_resp = db.table("users").select("*").eq("id", user_id).maybe_single().execute()
     row = row_resp.data or {}
