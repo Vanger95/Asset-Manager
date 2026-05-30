@@ -1,3 +1,4 @@
+from __future__ import annotations
 import chromadb
 from chromadb import Collection
 from functools import lru_cache

@@ -1,3 +1,4 @@
+from __future__ import annotations
 import json
 import logging
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -36,7 +37,9 @@ async def _sse_generator(session_id: int, user_id: str, question: str):
         limits = get_limits(plan)
         query_count = user_row.get("query_count", 0) or 0
         if query_count >= limits["max_queries_per_month"]:
-            yield f"data: {json.dumps({'error': f'Query limit reached ({limits[\"max_queries_per_month\"]}/month on {plan} plan). Please upgrade.'})}\n\n"
+            max_q = limits["max_queries_per_month"]
+            err = f"Query limit reached ({max_q}/month on {plan} plan). Please upgrade."
+            yield f"data: {json.dumps({'error': err})}\n\n"
             return
 
     # Save user message

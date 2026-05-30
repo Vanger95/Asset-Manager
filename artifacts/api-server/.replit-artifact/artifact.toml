@@ -10,7 +10,7 @@ name = "API Server"
 paths = ["/api"]
 
 [services.development]
-run = "cd artifacts/api-server && python main.py"
+run = "cd /home/runner/workspace/artifacts/api-server && python main.py"
 
 [services.production]
 
@@ -18,7 +18,7 @@ run = "cd artifacts/api-server && python main.py"
 args = ["echo", "no-build-step"]
 
 [services.production.run]
-args = ["python", "artifacts/api-server/main.py"]
+args = ["python", "/home/runner/workspace/artifacts/api-server/main.py"]
 
 [services.production.run.env]
 PORT = "8080"

@@ -1,5 +1,7 @@
+from __future__ import annotations
 import logging
 import stripe
+from stripe import StripeClient
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
 from database import get_supabase
@@ -11,11 +13,11 @@ router = APIRouter()
 logger = logging.getLogger(__name__)
 
 
-def _stripe() -> stripe.Stripe:
+def _stripe() -> StripeClient:
     key = get_settings().stripe_secret_key
     if not key:
         raise HTTPException(503, "Stripe is not configured")
-    return stripe.Stripe(key)
+    return StripeClient(key)
 
 
 def _app_url(request: Request) -> str:

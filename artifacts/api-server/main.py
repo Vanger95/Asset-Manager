@@ -7,7 +7,6 @@ if __name__ == "__main__":
         "app:app",
         host="0.0.0.0",
         port=port,
-        reload=True,
-        reload_excludes=["chroma_data/*", "uploads/*", "*.log"],
+        reload=False,
         log_level="info",
     )
